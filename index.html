@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Top Cleaning Services</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="icon" href="https://i.imgur.com/qMAE2mz.png" type="image/png">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+  <!-- شاشة التحميل -->
+  <div id="introScreen" class="intro-screen">
+    <div class="intro-content">
+      <img src="https://i.imgur.com/qMAE2mz.png" alt="Logo" class="intro-logo">
+      <h1 class="intro-title">Top Cleaning Services</h1>
+      <div class="loading-bar"><div class="loading-progress"></div></div>
+    </div>
+  </div>
+
+  <!-- شاشة الموقع -->
+  <div id="locationOverlay" class="location-overlay" style="display:none;">
+    <div class="location-box">
+      <div class="loc-icon">📍</div>
+      <h3 data-key="loc_title">مطلوب تحديد الموقع</h3>
+      <p data-key="loc_desc">يرجى تفعيل خاصية الموقع (GPS) للمتابعة.</p>
+      <button id="retryLocBtn" class="btn-primary" onclick="getLocationRequest()" data-key="enable_loc">تفعيل الموقع</button>
+      <p id="locError" class="loc-error" style="display:none;"></p>
+    </div>
+  </div>
+
+  <header class="app-header">
+    <img src="https://i.imgur.com/qMAE2mz.png" alt="Logo" class="logo" />
+    <div class="header-actions">
+      <div class="lang-switcher">
+        <button onclick="changeLanguage('ar', this)" class="lang-btn active">عربي</button>
+        <button onclick="changeLanguage('fr', this)" class="lang-btn">FR</button>
+        <button onclick="changeLanguage('en', this)" class="lang-btn">EN</button>
+      </div>
+      <button id="darkModeToggle" class="header-btn" onclick="toggleDarkMode()" title="الوضع الليلي">◐</button>
+      <button onclick="openWhatsAppSupport()" class="header-btn whatsapp-btn" title="تواصل معنا">💬</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="page1" class="page active">
+      <h2 data-key="order_title">إدخال طلب التنظيف</h2>      <div class="form-group">
+        <label data-key="cleaning_type">نوع التنظيف</label>
+        <select id="cleaningType" onchange="calculateService()">
+          <option value="basic" data-key="basic">تنظيف عادي</option>
+          <option value="deep" data-key="deep">تنظيف عميق</option>
+          <option value="post" data-key="post">تنظيف بعد الأشغال</option>
+          <option value="events" data-key="events">المساعدة في أشغال المناسبات</option>
+        </select>
+      </div>
+      
+      <div class="form-group" id="eventSubTypeGroup" style="display:none;">
+        <label data-key="event_sub_type">نوع المساعدة في المناسبة</label>
+        <select id="eventSubType" onchange="calculateService()">
+          <option value="before" data-key="event_before">قبل المناسبة</option>
+          <option value="during_night" data-key="event_during_night">في وقت المناسبة (ليلي)</option>
+          <option value="during_day" data-key="event_during_day">في وقت المناسبة (نهاري)</option>
+        </select>
+      </div>
+      
+      <div class="form-row-3">
+        <div class="form-group">
+          <label data-key="area_label">المساحة</label>
+          <select id="area" onchange="calculateService()">
+            <option value="0-50">0-50</option>
+            <option value="50-100">50-100</option>
+            <option value="100-200">100-200</option>
+            <option value="200-300">200-300</option>
+            <option value="300-400">300-400</option>
+            <option value="400+">+400</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-key="floors">الطوابق</label>
+          <select id="floors" onchange="calculateService()">
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-key="place_type">المكان</label>
+          <select id="placeType">
+            <option value="home" data-key="home">منزل</option>
+            <option value="shop" data-key="shop">محل</option>
+            <option value="other" data-key="other">آخر</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" id="subscriptionGroup" style="display:none; background:#f0f4f8; padding:12px; border-radius:8px; border:1px dashed #4361ee;">
+        <label data-key="subscription_label">الاشتراك الدوري</label>
+        <select id="subscriptionType" onchange="calculateService()"></select>        <div id="subscriptionNotice" style="margin-top:6px; font-size:12px; color:#1565c0; font-weight:600; display:none;"></div>
+      </div>
+
+      <div class="form-group" id="extraServicesGroup" style="display:none; background:#fff3cd; padding:12px; border-radius:8px; border:1px solid #ffc107; margin-top:12px;">
+        <label style="font-weight:700; color:#856404; margin-bottom:10px; display:block;" data-key="extra_services">خدمات إضافية</label>
+        
+        <div class="extra-service-item">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
+            <input type="checkbox" id="extraCarpets" onchange="toggleExtraField('carpets'); calculateService();">
+            <span data-key="extra_carpets">الزرابي</span>
+            <strong style="color:#e67e22; margin-right:auto;">+79 DH</strong>
+          </label>
+          <div id="carpetsQtyDiv" style="display:none; margin-top:8px; margin-right:24px;">
+            <input type="number" id="carpetsQuantity" min="1" value="1" onchange="calculateService()" placeholder="العدد" data-key-placeholder="quantity" style="width:80px; padding:6px; border:1px solid #ddd; border-radius:6px;">
+            <span style="font-size:12px; color:#666; margin-right:4px;" data-key="pieces_count">عدد القطع</span>
+          </div>
+        </div>
+        
+        <div class="extra-service-item" style="margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
+            <input type="checkbox" id="extraSofa" onchange="toggleExtraField('sofa'); calculateService();">
+            <span data-key="extra_sofa">الكنب</span>
+            <strong style="color:#e67e22; margin-right:auto;">+49 DH</strong>
+          </label>
+          <div id="sofaQtyDiv" style="display:none; margin-top:8px; margin-right:24px;">
+            <input type="number" id="sofaQuantity" min="1" value="1" onchange="calculateService()" placeholder="العدد" data-key-placeholder="quantity" style="width:80px; padding:6px; border:1px solid #ddd; border-radius:6px;">
+            <span style="font-size:12px; color:#666; margin-right:4px;" data-key="pieces_count">عدد القطع</span>
+          </div>
+        </div>
+        
+        <div class="extra-service-item" style="margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px;">
+            <input type="checkbox" id="extraWindows" onchange="toggleExtraField('windows'); calculateService();">
+            <span data-key="extra_windows">النوافذ</span>
+            <strong style="color:#e67e22; margin-right:auto;">+39 DH</strong>
+          </label>
+          <div id="windowsQtyDiv" style="display:none; margin-top:8px; margin-right:24px;">
+            <input type="number" id="windowsQuantity" min="1" value="1" onchange="calculateService()" placeholder="العدد" data-key-placeholder="quantity" style="width:80px; padding:6px; border:1px solid #ddd; border-radius:6px;">
+            <span style="font-size:12px; color:#666; margin-right:4px;" data-key="pieces_count">عدد القطع</span>
+          </div>
+        </div>
+        <p style="margin-top:10px; font-size:11px; color:#856404; font-weight:600;" data-key="per_piece_note">* الثمن للقطعة الواحدة</p>
+      </div>
+      
+      <div class="form-row-2">
+        <div class="form-group"><label data-key="full_name">الاسم *</label><input type="text" id="fullName" required /></div>
+        <div class="form-group"><label data-key="lastname">النسب *</label><input type="text" id="lastName" required /></div>
+      </div>
+      
+      <div class="form-group">        <label data-key="phone">الهاتف *</label>
+        <input type="tel" id="phone" placeholder="2126XXXXXXXX" required pattern="^(2126|2127)\d{8}$" title="يرجى إدخال الرقم بالصيغة الدولية: 2126 أو 2127 متبوعة بـ 8 أرقام" oninput="formatPhoneInput(this)" />
+        <small style="color:#6c757d; font-size:11px;" data-key="phone_example">مثال: 212612345678</small>
+      </div>
+      
+      <div class="form-group"><label data-key="address">العنوان *</label><input type="text" id="address" required onblur="searchLocation()" /></div>      
+      <div class="form-group">
+        <label data-key="map_search">البحث عن الموقع</label>
+        <input type="text" id="locationSearch" data-key-placeholder="map_search_placeholder" onkeypress="if(event.key==='Enter')searchLocationManual()" />
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="btn-search" onclick="searchLocationManual()" data-key="search_btn">بحث</button>
+          <button type="button" class="btn-location" onclick="getLocationRequest()" data-key="use_my_location">موقعي</button>
+        </div>
+      </div>
+      
+      <div id="map" style="height: 250px; border-radius: 8px; margin: 12px 0; border: 2px solid #e0e0e0; z-index: 1;"></div>
+      <input type="hidden" id="mapLat" />
+      <input type="hidden" id="mapLng" />
+      <small id="mapStatus" style="color: #6c757d; font-size:12px;"></small>
+      
+      <div class="form-row-2">
+        <div class="form-group"><label data-key="date">التاريخ *</label><input type="date" id="date" required /></div>
+        <div class="form-group">
+          <label data-key="time">الساعة *</label>
+          <select id="time" required>
+            <option value="09:00">09:00</option><option value="10:00">10h00</option><option value="11:00">11h00</option><option value="12:00">12h00</option>
+          </select>
+          <div id="eventTimeNotice" style="display:none; padding: 6px; background: #f0f4f8; border-radius: 6px; margin-top: 4px; font-weight: 600; font-size: 12px;"></div>
+          <div id="beforeEventNote" style="display:none; padding: 6px; background: #fff3e0; border-radius: 6px; margin-top: 4px; font-weight: 600; font-size: 11px; color: #e67e22;" data-key="before_event_note">الخدمة قبل المناسبة</div>
+        </div>
+      </div>
+      
+      <button class="btn-primary" onclick="showConfirmationModal()" data-key="continue">متابعة</button>
+      <button id="devisBtn" class="btn-primary" style="display:none; background: linear-gradient(135deg, #8e44ad, #6c3483);" onclick="generateDevis()" data-key="devis_btn">عرض السعر (Devis)</button>
+    </section>
+
+    <section id="page2" class="page">
+      <h2 data-key="service_details">تفاصيل الخدمة</h2>
+      <div class="service-summary" id="serviceSummary"></div>
+      <div class="form-group promo-group">
+        <label data-key="promo_label">كود الخصم</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="promoCode" data-key-placeholder="enter_code" placeholder="" style="flex:1; text-transform:uppercase;">
+          <button type="button" onclick="applyPromo()" class="btn-promo" data-key="apply_btn">تطبيق</button>
+        </div>
+        <small id="promoMessage" style="margin-top:5px; font-weight:600;"></small>
+      </div>
+      <div class="form-group">
+        <label data-key="other_info_label">ملاحظات</label>
+        <textarea id="otherInfo" rows="2"></textarea>      </div>
+      <div class="form-group">
+        <label data-key="payment_method">الدفع</label>
+        <div class="payment-methods">
+          <label class="payment-option active" onclick="selectMethod('transfer')">
+            <input type="radio" name="payMethod" value="transfer" checked>
+            <span data-key="pay_transfer">تحويل</span>
+          </label>
+          <label class="payment-option disabled">
+            <input type="radio" name="payMethod" value="card" disabled>
+            <span data-key="pay_card">بطاقة</span>
+          </label>
+          <label class="payment-option" id="optAfterService" onclick="selectMethod('after')">
+            <input type="radio" name="payMethod" value="after">
+            <span data-key="pay_after">بعد الخدمة</span>
+          </label>
+        </div>
+      </div>
+      <div id="page2BankInfo" class="bank-info-box" style="display:none;">
+        <div class="bank-header"><h3 data-key="bank_info_title">الدفع</h3></div>
+        <div class="bank-details-list-vertical">
+          <div class="bank-item-vertical"><strong data-key="acc_name_label">الاسم:</strong><span class="detail-value">M BOUARIR BADAR</span></div>
+          <div class="bank-item-vertical"><strong>RIB:</strong><span class="detail-value rib" onclick="copyRIB()">007640000686830040672446 📋</span></div>
+          <div class="bank-item-vertical"><strong data-key="swift_label">SWIFT:</strong><span class="detail-value">BCMAMAMC</span></div>
+        </div>
+      </div>
+      <div id="paymentOptionsSection" class="payment-options-box">
+        <label class="sub-option active" onclick="selectAmount('full')">
+          <input type="radio" name="payAmount" value="full" checked>
+          <span data-key="pay_full_opt">كامل</span>
+        </label>
+        <label class="sub-option" onclick="selectAmount('advance')">
+          <input type="radio" name="payAmount" value="advance">
+          <span data-key="pay_advance_opt">50%</span>
+        </label>
+        <div id="advanceInfo" class="advance-info" style="display:none;">
+          <p class="amount-display" data-key="advance_now">الآن:</p>
+          <p class="amount-value"><strong id="advNowAmount">0</strong> DH</p>
+          <p class="note" data-key="advance_note">الباقي بعد</p>
+        </div>
+      </div>
+      <button id="confirmBtn" class="btn-confirm" onclick="confirmBooking()" data-key="send_order_btn">إرسال</button>
+      <div class="send-notice" style="background:#e3f2fd; border:1px solid #2196f3; border-radius:8px; padding:12px; margin-top:12px; font-size:13px; color:#1976d2; line-height:1.6;" data-key="whatsapp_notice">
+        📞 سوف يتم الاتصال بكم عبر الواتساب لتأكيد الحجز
+      </div>
+      <button class="btn-back" onclick="goToPage1()" data-key="back">عودة</button>
+    </section>
+
+    <section id="pageBank" class="page">
+      <h2 data-key="bank_info_title">معلومات الدفع</h2>      <div id="bankInfoCard" style="background:white; padding:24px; border-radius:12px; border:2px solid #4361ee; margin-bottom:20px;">
+        <div style="text-align:center; margin-bottom:16px;">
+          <img src="https://i.imgur.com/qMAE2mz.png" style="width:70px;">
+          <h3 style="margin-top:8px; color:#4361ee; font-size:18px;">Top Cleaning Services</h3>
+        </div>
+        <div class="bank-info-stack">
+          <div class="info-item"><span class="info-label" data-key="acc_name_label">الاسم:</span><span class="info-value">M BOUARIR BADAR</span></div>
+          <div class="info-item">
+            <span class="info-label">RIB</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="info-value">007640000686830040672446</span>
+              <button onclick="copyRIB()" class="copy-btn" data-key="copy_btn">📋 نسخ</button>
+            </div>
+          </div>
+          <div class="info-item"><span class="info-label" data-key="swift_label">SWIFT:</span><span class="info-value">BCMAMAMC</span></div>
+          <div class="info-item"><span class="info-label">IBAN:</span><span class="info-value">MA64 0076 4000 0686 8300 4067 2446</span></div>
+        </div>
+      </div>
+      <button class="btn-back" onclick="showPage('page1')" data-key="back">عودة</button>
+    </section>
+
+    <section id="pageJob" class="page">
+      <h2 data-key="job_title">العمل معنا</h2>
+      <div class="form-row-2">
+        <div class="form-group"><label data-key="gender">الجنس</label><select id="jobGender"><option value="male" data-key="male">ذكر</option><option value="female" data-key="female">أنثى</option></select></div>
+        <div class="form-group"><label data-key="age">العمر *</label><input type="number" id="jobAge" min="18" max="65" required /></div>
+      </div>
+      <div class="form-group"><label data-key="full_name">الاسم *</label><input type="text" id="jobFullName" required /></div>
+      <div class="form-group"><label data-key="lastname">النسب *</label><input type="text" id="jobLastName" required /></div>
+      <div class="form-group"><label data-key="city">المدينة *</label><input type="text" id="jobCity" required /></div>
+      
+      <div class="form-group">
+        <label data-key="job_whatsapp">واتساب *</label>
+        <input type="tel" id="jobWhatsApp" placeholder="2126XXXXXXXX" required pattern="^(2126|2127)\d{8}$" title="يرجى إدخال الرقم بالصيغة الدولية: 2126 أو 2127 متبوعة بـ 8 أرقام" oninput="formatPhoneInput(this)" />
+        <small style="color:#6c757d; font-size:11px;" data-key="phone_example">مثال: 212612345678</small>
+      </div>
+      
+      <div class="form-group"><label data-key="experience">الخبرة</label><select id="jobExperience"><option value="yes" data-key="has_experience">نعم</option><option value="no" data-key="no_experience">لا</option></select></div>
+      
+      <div class="send-notice" style="background:#e3f2fd; border:1px solid #2196f3; border-radius:8px; padding:12px; margin:12px 0; font-size:13px; color:#1976d2; line-height:1.6;" data-key="job_whatsapp_notice">
+        📞 سوف نتصل بكم عبر الواتساب عند توفر فرصة عمل
+      </div>
+      
+      <div class="email-notice-box">
+        <p data-key="cv_email_notice">أرسل CV:</p>
+        <div class="copyable-email" onclick="copyEmail()">
+          <span id="cvEmail">tcsmaroc.rh@gmail.com</span>
+          <button class="copy-email-btn" data-key="copy_btn">📋 نسخ</button>
+        </div>
+      </div>      <button id="sendJobBtn" class="btn-primary" onclick="sendJobApplication()" data-key="send_job">إرسال</button>
+      <button class="btn-back" onclick="showPage('page1')" data-key="back">عودة</button>
+    </section>
+
+    <section id="pageComplaints" class="page">
+      <h2 data-key="complaints_title">شكوى</h2>
+      <form id="complaintForm">
+        <div class="form-group">
+          <label data-key="complaint_type">النوع</label>
+          <select id="complaintType">
+            <option value="late" data-key="complaint_late">تأخر</option>
+            <option value="quality" data-key="complaint_quality">جودة</option>
+            <option value="payment" data-key="complaint_payment">دفع</option>
+            <option value="other" data-key="complaint_other">أخرى</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-key="complaint_msg">التفاصيل</label>
+          <textarea id="complaintMsg" rows="4" required></textarea>
+        </div>
+        <button type="button" class="btn-primary" onclick="submitComplaint()" data-key="submit_complaint">إرسال</button>
+      </form>
+      <button class="btn-back" onclick="showPage('page1')" data-key="back">عودة</button>
+    </section>
+
+    <section id="pageCancel" class="page">
+      <h2 data-key="cancel_title">إلغاء/تغيير</h2>
+      <form id="cancelForm">
+        <div class="form-group">
+          <label data-key="cancel_order_id">الرقم</label>
+          <input type="text" id="cancelOrderId" placeholder="ORD-XXXXXX" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label data-key="cancel_client_name">الاسم</label>
+            <input type="text" id="cancelClientName" required />
+          </div>
+          <div class="form-group">
+            <label data-key="cancel_client_phone">الهاتف *</label>
+            <input type="tel" id="cancelClientPhone" placeholder="2126XXXXXXXX" required pattern="^(2126|2127)\d{8}$" title="يرجى إدخال الرقم بالصيغة الدولية: 2126 أو 2127 متبوعة بـ 8 أرقام" oninput="formatPhoneInput(this)" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label data-key="cancel_reason">النوع</label>
+          <select id="cancelReason" onchange="toggleNewDate()">
+            <option value="cancel" data-key="cancel_option">إلغاء</option>
+            <option value="reschedule" data-key="reschedule_option">تغيير</option>
+          </select>
+        </div>
+        <div id="newDateGroup" style="display:none;">          <div class="form-row-2">
+            <div class="form-group">
+              <label data-key="new_date">التاريخ</label>
+              <input type="date" id="newDate" />
+            </div>
+            <div class="form-group">
+              <label data-key="new_time">الساعة</label>
+              <select id="newTime">
+                <option value="09:00">09:00</option><option value="10:00">10h00</option><option value="11:00">11h00</option><option value="12:00">12h00</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label data-key="cancel_msg">السبب</label>
+          <textarea id="cancelMsg" rows="3"></textarea>
+        </div>
+        <button type="button" class="btn-primary" onclick="submitCancellation()" data-key="submit_cancel">إرسال</button>
+      </form>
+      <button class="btn-back" onclick="showPage('page1')" data-key="back">عودة</button>
+    </section>
+
+    <div class="quick-links">
+      <a href="javascript:void(0)" onclick="showPage('page1')" data-key="cleaning_btn">طلب تنظيف</a>
+      <a href="javascript:void(0)" onclick="showPage('pageJob')" data-key="work_with_us">العمل معنا</a>
+      <a href="javascript:void(0)" onclick="showPage('pageBank')" data-key="bank_link">الدفع</a>
+      <a href="javascript:void(0)" onclick="showPage('pageComplaints')" data-key="complaints_link">شكوى</a>
+      <a href="javascript:void(0)" onclick="showPage('pageCancel')" data-key="cancel_link">إلغاء</a>
+    </div>
+  </main>
+
+  <footer class="app-footer">
+    <p data-key="footer_note">نتصل قبل الموعد</p>
+    <p>© 2026 Top Cleaning Services</p>
+  </footer>
+
+  <div id="confirmationModal" class="modal-overlay" style="display:none;">
+    <div class="modal-content">
+      <h3 data-key="confirm_title">تأكيد</h3>
+      <div id="modalSummary" style="margin:15px 0; line-height:1.8;"></div>
+      <div class="modal-actions">
+        <button onclick="closeModal()" class="btn-back" style="margin-top:0; width:48%;" data-key="cancel_btn">إلغاء</button>
+        <button onclick="proceedToPage2()" class="btn-confirm" style="margin-top:0; width:48%;" data-key="confirm_btn">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="invoiceTemplate">
+    <div class="inv-top-bar"></div>
+    <div style="text-align:center; border-bottom:2px solid #2563eb; padding-bottom:12px; margin-bottom:20px;">      <img src="https://i.imgur.com/qMAE2mz.png" style="width:90px; margin-bottom:8px;">
+      <h1 id="invTitle" style="color:#2563eb; margin:0; font-size:22px;" data-key="invoice_title">فاتورة الحجز</h1>
+      <p style="margin:4px 0 0 0; color:#666; font-size:13px;">Top Cleaning Services</p>
+    </div>
+    <div class="inv-stamp-rect">
+      <div class="stamp-rect-content">
+        <div class="stamp-rect-title">Top Cleaning Services</div>
+        <div class="stamp-rect-date" id="stampRectDate">--/--/----</div>
+      </div>
+    </div>
+    <div class="inv-info-grid-compact">
+      <div class="inv-info-box-compact">
+        <h4 data-key="client_info">العميل</h4>
+        <p style="margin:3px 0; font-size:11px;"><strong data-key="inv_name">الاسم:</strong> <span id="invClient"></span></p>
+        <p style="margin:3px 0; font-size:11px;"><strong data-key="inv_phone">الهاتف:</strong> <span id="invPhone"></span></p>
+        <p style="margin:3px 0; font-size:11px;"><strong data-key="inv_address">العنوان:</strong> <span id="invAddress"></span></p>
+      </div>
+      <div class="inv-info-box-compact">
+        <h4 data-key="booking_info">الحجز</h4>
+        <p style="margin:3px 0; font-size:11px;"><strong data-key="inv_number">الرقم:</strong> <span id="invOrderId"></span></p>
+        <p style="margin:3px 0; font-size:11px;"><strong data-key="inv_date">التاريخ:</strong> <span id="invDate"></span></p>
+        <p style="margin:3px 0; font-size:11px;"><strong data-key="inv_appointment">الموعد:</strong> <span id="invSchedule"></span></p>
+      </div>
+    </div>
+    <div class="inv-service-table-compact">
+      <h4 data-key="service_details">الخدمة</h4>
+      <table style="font-size:11px;">
+        <tr><th data-key="service_type">الخدمة</th><td id="invService"></td></tr>
+        <tr id="invSubTypeRow" style="display:none;"><th data-key="inv_subscription_type">الاشتراك</th><td id="invSubType"></td></tr>
+        <tr id="invExtraCarpetsRow" style="display:none;"><th data-key="extra_carpets">الزرابي</th><td id="invExtraCarpetsPrice"></td></tr>
+        <tr id="invExtraSofaRow" style="display:none;"><th data-key="extra_sofa">الكنب</th><td id="invExtraSofaPrice"></td></tr>
+        <tr id="invExtraWindowsRow" style="display:none;"><th data-key="extra_windows">النوافذ</th><td id="invExtraWindowsPrice"></td></tr>
+        <tr><th data-key="area_label_inv">المساحة</th><td id="invArea"></td></tr>
+        <tr><th data-key="floors_label">الطوابق</th><td id="invFloors"></td></tr>
+        <tr><th data-key="workers_label">العاملات</th><td id="invWorkers"></td></tr>
+        <tr id="invPaymentMethodRow"><th data-key="payment_method">طريقة الدفع</th><td id="invPaymentMethod"></td></tr>
+      </table>
+    </div>
+    <div id="invOtherInfoSection" style="margin:10px 0; padding:8px; background:#f8f9ff; border-radius:6px; border:1px solid #e0e0e0; display:none;">
+      <strong data-key="inv_other_info">ملاحظات:</strong>
+      <p id="invOtherInfoText" style="margin:4px 0 0 0; white-space:pre-wrap; font-size:11px; color:#555;"></p>
+    </div>
+    <div class="inv-financial-compact">
+      <div class="inv-fin-row"><span data-key="monthly_price">السعر:</span><strong id="invBasePrice"></strong></div>
+      <div class="inv-fin-row" id="invSubRow" style="display:none; color:#4361ee;"><span data-key="subscription_discount">-15%:</span><strong id="invSubDisc"></strong></div>
+      <div class="inv-fin-row" id="invPromoRow" style="display:none; color:#4361ee;"><span data-key="promo_discount">-20%:</span><strong id="invPromoDisc"></strong></div>
+      <div class="inv-fin-row" style="font-weight:800; font-size:14px; border-top:2px solid #4361ee; padding-top:6px; margin-top:4px;"><span data-key="total_price">الإجمالي:</span><strong id="invTotal"></strong></div>
+      <div class="inv-fin-row" id="invAdvanceRow" style="display:none; margin-top:4px;"><span data-key="advance_payment">التسبيق:</span><strong id="invNow"></strong></div>
+      <div class="inv-fin-row" id="invRestRow" style="display:none; color:#27ae60;"><span data-key="remaining_amount">الباقي:</span><strong id="invRest"></strong></div>
+    </div>
+    <div id="devisNotice" style="display:none; margin-top:10px; background:#fff3cd; border:2px dashed #e67e22; border-radius:8px; padding:10px; text-align:center;">
+      <p style="color:#d35400; font-weight:800; font-size:12px; margin:0;" data-key="devis_notice_text"></p>
+    </div>
+
+    <div class="inv-notice-box" id="invEventNotice" style="display:none;"><p id="invEventNoticeText"></p></div>
+    <div class="inv-bank-info-compact" id="invBankInfo" style="margin-top:8px;">
+      <strong data-key="bank_transfer_info">التحويل:</strong>
+      <p style="font-size:10px; margin:2px 0;">RIB: 007640000686830040672446</p>
+      <p style="font-size:10px; margin:2px 0;">SWIFT: BCMAMAMC</p>
+    </div>
+    <div class="inv-notice-compact" style="margin-top:8px; background:#fff3cd; border:1px solid #ffc107; border-radius:6px; padding:6px;">
+      <p style="color:#856404; font-weight:700; font-size:10px; margin:0; text-align:center;" data-key="inv_disclaimer">⚠️ غير مؤكد</p>
+    </div>    
+    <div class="inv-footer-compact">
+      <p style="font-size:9px; color:#777;">© 2026 Top Cleaning Services | tcs100.maroc@gmail.com</p>
+    </div>
+  </div>
+
+  <div id="cancelTemplate" style="display:none; width:794px; min-height:1123px; padding:30px; background:white; font-family:'Cairo',sans-serif;">
+    <div style="border-bottom:3px solid #ef476f; padding-bottom:20px; margin-bottom:30px; text-align:center;">
+      <img src="https://i.imgur.com/qMAE2mz.png" style="width:120px; margin-bottom:10px;">
+      <h1 style="color:#ef476f; margin:0; font-size:28px;" data-key="cancel_template_title">طلب إلغاء/تغيير</h1>
+      <p style="margin:5px 0 0 0; color:#666;">Top Cleaning Services</p>
+    </div>
+    <div class="inv-stamp-rect" id="cancelStamp" style="display:none; position:absolute; bottom:80px; left:24px; transform:rotate(-8deg); z-index:10; opacity:0.9;">
+      <div style="width:160px; height:60px; border:3px solid #ef476f; border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(239,71,111,0.05);">
+        <div style="font-size:11px; font-weight:800; color:#ef476f; text-transform:uppercase;" data-key="cancel_stamp_title">Top Cleaning</div>
+        <div style="font-size:13px; font-weight:700; color:#ef476f; font-family:'Courier New',monospace;" id="cancelStampDate">--/--/----</div>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:30px;">
+      <div style="background:#f8f9ff; padding:20px; border-radius:12px; border:1px solid #e0e0e0;">
+        <h3 style="color:#ef476f; margin:0 0 15px 0; font-size:16px; border-bottom:2px solid #ef476f; padding-bottom:8px;" data-key="cancel_order_section">الطلب</h3>
+        <p style="margin:8px 0;"><strong data-key="cancel_order_number_label">الرقم:</strong> <span id="cancelInvOrderId"></span></p>
+        <p style="margin:8px 0;"><strong data-key="cancel_order_type_label">النوع:</strong> <span id="cancelInvType"></span></p>
+        <p style="margin:8px 0;"><strong data-key="cancel_order_date_label">التاريخ:</strong> <span id="cancelInvDate"></span></p>
+      </div>
+      <div style="background:#f8f9ff; padding:20px; border-radius:12px; border:1px solid #e0e0e0;">
+        <h3 style="color:#ef476f; margin:0 0 15px 0; font-size:16px; border-bottom:2px solid #ef476f; padding-bottom:8px;" data-key="cancel_client_section">العميل</h3>
+        <p style="margin:8px 0;"><strong data-key="cancel_client_name_label">الاسم:</strong> <span id="cancelInvClient"></span></p>
+        <p style="margin:8px 0;"><strong data-key="cancel_client_phone_label">الهاتف:</strong> <span id="cancelInvPhone"></span></p>
+      </div>
+    </div>
+    <div style="background:#fff3cd; padding:20px; border-radius:12px; border:2px dashed #ffc107; margin-bottom:20px;">
+      <h4 style="color:#856404; margin:0 0 10px 0;" data-key="cancel_reason_label">السبب</h4>
+      <p id="cancelInvReason" style="margin:0; font-size:14px; line-height:1.6;"></p>
+    </div>
+    <div id="cancelInvNewDateGroup" style="background:#f0f4f8; padding:20px; border-radius:12px; margin-bottom:20px; display:none;">
+      <h4 style="color:#4361ee; margin:0 0 10px 0;" data-key="cancel_new_details_label">الجديد</h4>      <p id="cancelInvNewDate" style="margin:0; font-size:15px;"></p>
+    </div>
+    <div style="background:#e8f8f5; border:2px solid #27ae60; border-radius:12px; padding:15px; text-align:center;">
+      <p style="color:#27ae60; font-weight:700; font-size:14px; margin:0;" data-key="cancel_received_status">✓ تم الاستلام</p>
+    </div>
+    <div style="text-align:center; margin-top:40px; padding-top:20px; border-top:1px solid #e0e0e0; font-size:12px; color:#94a3b8;">
+      <p data-key="cancel_footer">© 2026 Top Cleaning Services | tcs100.maroc@gmail.com</p>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
